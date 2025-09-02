@@ -550,13 +550,15 @@ fn fetch_auto(mirror_config: &MirrorConfig) -> Vec<DownloadProvider> {
     let mirrors_auto = mirror_config.mirrors_auto.as_ref().unwrap();
     let mut fallbacks = mirrors_auto.mirrors_status_json_endpoint_fallbacks.iter();
     let primary_endpoint_uri = &mirrors_auto.mirrors_status_json_endpoint;
+    let endpoint_timeout = &mirrors_auto.mirrors_status_json_endpoint_timeout;
+    let endpoint_num_attempts = &mirrors_auto.mirrors_status_json_endpoint_number_of_attempts;
 
-    let mut result = mirror_fetch::fetch_providers_from_json_endpoint(primary_endpoint_uri);
+    let mut result = mirror_fetch::fetch_providers_from_json_endpoint(primary_endpoint_uri, *endpoint_timeout, *endpoint_num_attempts);
     let final_result: Result<Vec<Mirror>, MirrorFetchError> = loop {
         let maybe_fallback = fallbacks.next();
         match (result.is_err(), maybe_fallback) {
             (true, Some(fallback)) => {
-                result = mirror_fetch::fetch_providers_from_json_endpoint(&fallback);
+                result = mirror_fetch::fetch_providers_from_json_endpoint(&fallback, *endpoint_timeout, *endpoint_num_attempts);
             },
             _ => {
                 break result;

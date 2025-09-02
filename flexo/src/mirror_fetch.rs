@@ -7,11 +7,6 @@ use std::str;
 use crate::MirrorResults;
 use crate::mirror_fetch::MirrorFetchError::{CurlError, DemarshallError, Utf8Error};
 
-// If Flexo starts automatically with each system boot, it may happen that internet connectivity is not immediately
-// available. For this reason, more than one attempt is made to connect to the server, hoping that the client
-// will eventually have internet connectivity.
-static INITIAL_CONNECTIVITY_NUM_ATTEMPTS: i32 = 8;
-
 // For failed connection attempts that were made immediately after Flexo has started, we wait for this period of time
 // before making a new attempt.
 static INITIAL_CONNECTIVITY_DELAY_AFTER_FAILURE_SECONDS: u64 = 3;
@@ -145,11 +140,12 @@ impl Mirror {
     }
 }
 
-fn fetch_json(json_endpoint_uri: &str) -> Result<String, MirrorFetchError> {
+fn fetch_json(json_endpoint_uri: &str, json_endpoint_timeout: u64, json_endpoint_num_attempts: u64) -> Result<String, MirrorFetchError> {
     debug!("Fetch json from {:?}", json_endpoint_uri);
-    try_num_attempts(INITIAL_CONNECTIVITY_NUM_ATTEMPTS, || {
+    try_num_attempts(json_endpoint_num_attempts, || {
         let mut received = Vec::new();
         let mut easy = Easy::new();
+        easy.timeout(Duration::from_secs(json_endpoint_timeout))?;
         easy.follow_location(true).unwrap();
         easy.url(json_endpoint_uri)?;
         {
@@ -164,7 +160,7 @@ fn fetch_json(json_endpoint_uri: &str) -> Result<String, MirrorFetchError> {
     })
 }
 
-fn try_num_attempts<T, F, E>(max_num_attempts: i32, action: F) -> Result<T, E>
+fn try_num_attempts<T, F, E>(max_num_attempts: u64, action: F) -> Result<T, E>
     where F: Fn() -> Result<T, E>, E: std::fmt::Debug
 {
     let mut result = action();
@@ -186,8 +182,8 @@ fn try_num_attempts<T, F, E>(max_num_attempts: i32, action: F) -> Result<T, E>
     }
 }
 
-pub fn fetch_providers_from_json_endpoint(json_endpoint_uri: &str) -> Result<Vec<Mirror>, MirrorFetchError> {
-    let json = fetch_json(json_endpoint_uri)?;
+pub fn fetch_providers_from_json_endpoint(json_endpoint_uri: &str, json_endpoint_timeout: u64, json_endpoint_num_attempts: u64) -> Result<Vec<Mirror>, MirrorFetchError> {
+    let json = fetch_json(json_endpoint_uri, json_endpoint_timeout, json_endpoint_num_attempts)?;
     let mirror_list_option: MirrorListOption = serde_json::from_str(&json)?;
     let mirror_list: MirrorList = MirrorList::from(mirror_list_option);
     let mut mirrors = vec![];

@@ -9,6 +9,8 @@ use std::time::Duration;
 use regex::Regex;
 
 static DEFAULT_JSON_URI: &str = "https://archlinux.org/mirrors/status/json/";
+static DEFAULT_JSON_TIMEOUT: u64 = 30;
+static DEFAULT_JSON_NUMBER_OF_ATTEMPTS: u64 = 5;
 
 static DEFAULT_REFRESH_AFTER_SECONDS: u64 = 3600 * 24 * 14;
 
@@ -79,6 +81,8 @@ pub struct MirrorsAutoConfig {
     pub timeout: u64,
     #[serde(default)]
     pub allowed_countries: Vec<String>,
+    pub mirrors_status_json_endpoint_timeout: u64,
+    pub mirrors_status_json_endpoint_number_of_attempts: u64
 }
 
 impl MirrorsAutoConfig {
@@ -192,6 +196,8 @@ fn mirrors_auto_config_from_env() -> MirrorsAutoConfig {
     let timeout = parse_env_toml::<u64>("FLEXO_MIRRORS_AUTO_TIMEOUT").unwrap();
     let mirrors_status_json_endpoint = parse_env_toml::<String>("FLEXO_MIRRORS_AUTO_MIRRORS_STATUS_JSON_ENDPOINT")
             .unwrap_or_else(|| DEFAULT_JSON_URI.to_owned());
+    let mirrors_status_json_endpoint_timeout = parse_env_toml::<u64>("FLEXO_MIRRORS_AUTO_MIRRORS_STATUS_JSON_ENDPOINT_TIMEOUT").unwrap_or_else(|| DEFAULT_JSON_TIMEOUT.to_owned());
+    let mirrors_status_json_endpoint_number_of_attempts = parse_env_toml::<u64>("FLEXO_MIRRORS_AUTO_MIRRORS_STATUS_JSON_ENDPOINT_NUMBER_OF_ATTEMPTS").unwrap_or_else(|| DEFAULT_JSON_NUMBER_OF_ATTEMPTS.to_owned());
     let mirrors_status_json_endpoint_fallbacks =
         parse_env_toml::<String>("FLEXO_MIRRORS_AUTO_MIRRORS_STATUS_JSON_ENDPOINT_FALLBACKS")
             .map(comma_separated_to_vec)
@@ -203,6 +209,8 @@ fn mirrors_auto_config_from_env() -> MirrorsAutoConfig {
         parse_env_toml::<Vec<String>>("FLEXO_MIRRORS_AUTO_MIRRORS_BLACKLIST").unwrap_or_else(Vec::new);
     MirrorsAutoConfig {
         mirrors_status_json_endpoint,
+        mirrors_status_json_endpoint_timeout,
+        mirrors_status_json_endpoint_number_of_attempts,
         mirrors_status_json_endpoint_fallbacks,
         mirrors_blacklist,
         https_required,

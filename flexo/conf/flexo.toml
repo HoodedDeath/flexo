@@ -74,6 +74,12 @@ num_versions_retain = 3
     # The URI of the JSON endpoint that delivers information about all official mirrors.
     mirrors_status_json_endpoint = "https://archlinux.org/mirrors/status/json/"
 
+    # The timeout (in seconds) for fetching the JSON endpoint
+    mirrors_status_json_endpoint_timeout = 30
+
+    # The number of times to attempt to fetch a JSON endpoint before moving on to fallback or the next fallback
+    mirrors_status_json_endpoint_number_of_attempts = 5
+
     # A list of fallback URIs that will be used if Flexo is unable to fetch and
     # parse the JSON from the primary endpoint. Useful if the primary mirror is
     # down for maintenance, or if the format was changed and Flexo has not yet
